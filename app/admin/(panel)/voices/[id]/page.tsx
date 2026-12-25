@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation';
 import { ActionForm, Checkbox, Field } from '@/components/action-form';
 import { ConfirmButton } from '@/components/confirm-button';
 import { requireAdmin } from '@/lib/auth';
-import { LEVELS, type Voice } from '@/lib/courses';
+import { getAllCourses } from '@/lib/content';
+import { type Voice } from '@/lib/courses';
 import { query } from '@/lib/db';
 import { positiveInt } from '@/lib/format';
 import { deleteVoice, saveVoice } from '../../../actions';
@@ -18,6 +19,8 @@ export default async function EditVoice({ params }: { params: Promise<{ id: stri
   await requireAdmin();
   const { id } = await params;
   const voice = id === 'new' ? null : await find(id);
+  const names = new Set((await getAllCourses()).map((c) => c.level));
+  if (voice?.level) names.add(voice.level);
   return (
     <div className="stack-24 narrow">
       <Link href="/admin/voices">All student voices</Link>
@@ -28,9 +31,9 @@ export default async function EditVoice({ params }: { params: Promise<{ id: stri
           <div className="field-pair">
             <Field
               name="level"
-              label="Level"
+              label="Course"
               defaultValue={voice?.level ?? ''}
-              options={[{ value: '', label: 'Former student' }, ...LEVELS.map((l) => ({ value: l, label: l }))]}
+              options={[{ value: '', label: 'Former student' }, ...[...names].map((name) => ({ value: name, label: name }))]}
               optional
             />
             <Field name="batch" label="Batch" hint="Like July 2025 batch" defaultValue={voice?.batch} optional />

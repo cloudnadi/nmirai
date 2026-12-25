@@ -145,6 +145,7 @@ thead th { background: var(--navy); color: #fff; font-size: 16px; }
 .sign h1 { line-height: .95; }
 .sign h1 span { display: block; font-size: clamp(104px, 15vw, 176px); }
 .sign h1 span:first-child { font-size: 26px; line-height: 1.3; }
+.sign h1.named { font-size: clamp(44px, 8vw, 96px); line-height: 1.05; overflow-wrap: anywhere; }
 .sign p { font-size: 20px; font-weight: 700; }
 .sign nav { display: flex; justify-content: space-between; gap: 16px; padding: 6px 24px; background: var(--red); }
 .sign nav > * { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; color: #fff; font-size: 20px; font-weight: 700; text-decoration: none; }

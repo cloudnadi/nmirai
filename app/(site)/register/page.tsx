@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ActionForm, Field, Trap } from '@/components/action-form';
 import { getCourses } from '@/lib/content';
-import { coursePath, formatDate, formatFee, isLevel, timeIST } from '@/lib/courses';
+import { coursePath, formatDate, formatFee, timeIST } from '@/lib/courses';
 import { WHATSAPP_URL } from '@/lib/site';
 import { GOALS, SOURCES } from '@/lib/validation';
 import { register } from '../actions';
@@ -17,10 +17,10 @@ const choices = (values: readonly string[]) => [
   ...values.map((value) => ({ value, label: value })),
 ];
 
-export default async function Register({ searchParams }: { searchParams: Promise<{ level?: string }> }) {
-  const { level } = await searchParams;
+export default async function Register({ searchParams }: { searchParams: Promise<{ course?: string }> }) {
+  const { course: slug } = await searchParams;
   const courses = await getCourses();
-  const chosen = courses.find((c) => c.registration_open && c.level === (isLevel(level) ? level : undefined));
+  const chosen = courses.find((c) => c.registration_open && c.slug === slug);
   const anyOpen = courses.some((c) => c.registration_open);
   return (
     <>
@@ -108,7 +108,7 @@ export default async function Register({ searchParams }: { searchParams: Promise
             <ul>
               {courses.map((c) => (
                 <li key={c.level}>
-                  <Link href={coursePath(c.level)}>{c.level}</Link>
+                  <Link href={coursePath(c)}>{c.level}</Link>
                   <div>
                     <strong>{formatFee(c.fee_inr)}</strong>
                     <br />

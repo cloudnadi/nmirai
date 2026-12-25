@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/auth';
-import { LEVELS } from '@/lib/courses';
+import { getAllCourses } from '@/lib/content';
 import { formatWhen, positiveInt, whatsappLink } from '@/lib/format';
 import { PAGE_SIZE, countRegistrations, listRegistrations, type Filters } from '@/lib/registrations';
 import { STATUSES } from '@/lib/validation';
@@ -10,7 +10,11 @@ export default async function Registrations({ searchParams }: { searchParams: Pr
   const { page: pageParam, q = '', level = '', status = '' } = await searchParams;
   const filters = { q, level, status };
   const page = positiveInt(pageParam) ?? 1;
-  const [rows, total] = await Promise.all([listRegistrations(filters, page), countRegistrations(filters)]);
+  const [rows, total, courses] = await Promise.all([
+    listRegistrations(filters, page),
+    countRegistrations(filters),
+    getAllCourses(),
+  ]);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const active = Object.entries(filters).filter(([, value]) => value);
   const link = (path: string, extra: Record<string, string> = {}) =>
@@ -30,7 +34,7 @@ export default async function Registrations({ searchParams }: { searchParams: Pr
           Course
           <select name="level" defaultValue={level}>
             <option value="">All</option>
-            {LEVELS.map((l) => <option key={l}>{l}</option>)}
+            {courses.map((c) => <option key={c.slug}>{c.level}</option>)}
           </select>
         </label>
         <label>

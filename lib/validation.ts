@@ -1,4 +1,4 @@
-import { LEVELS, isLevel, type Course, type Level, type Voice } from './courses.ts';
+import { type Course, type Voice } from './courses.ts';
 
 export type Errors = Record<string, string>;
 export type Parsed<T> = { ok: true; data: T } | { ok: false; errors: Errors };
@@ -96,7 +96,7 @@ class Reader {
 }
 
 export type RegistrationInput = {
-  level: Level;
+  level: string;
   goal: string;
   source: string;
   name: string;
@@ -113,7 +113,7 @@ export function parseRegistration(form: FormData): Parsed<RegistrationInput> {
     r.errors.age = 'Enter your age in years.';
   }
   return r.done({
-    level: r.choice('level', LEVELS) as Level,
+    level: r.text('level', 40, 'Choose a course.'),
     goal: r.choice('goal', GOALS),
     source: r.choice('source', SOURCES),
     name: r.text('name', 100, 'Enter your name.'),
@@ -139,11 +139,18 @@ export function parseContact(form: FormData): Parsed<ContactInput> {
   });
 }
 
-export function parseCourse(form: FormData): Parsed<Omit<Course, 'level'>> {
+export function parseCourse(form: FormData): Parsed<Omit<Course, 'slug'>> {
   const r = new Reader(form);
   const fee = r.text('fee_inr', 9, 'Enter the fee.').replace(/[,\s]/g, '');
   if (!r.errors.fee_inr && !/^\d+$/.test(fee)) r.errors.fee_inr = 'Enter the fee in whole rupees.';
+  const order = r.text('position', 4, 'Enter a number.');
+  if (!r.errors.position && !/^\d+$/.test(order)) r.errors.position = 'Enter a whole number.';
   const data = {
+    level: r.text('level', 40, 'Enter the course name.'),
+    position: Number(order),
+    published: r.checked('published'),
+    guide: r.text('guide', 100),
+    books: r.text('books', 2000).replaceAll('\r\n', '\n'),
     fee_inr: Number(fee),
     format: r.text('format', 100, 'Enter the format.'),
     requirement: r.text('requirement', 100, 'Enter what students should have.'),
@@ -173,13 +180,13 @@ export function isDate(value: string) {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
 }
 
-export function parseVoice(form: FormData): Parsed<Omit<Voice, 'id'>> {
+export function parseVoice(form: FormData, courses: string[]): Parsed<Omit<Voice, 'id'>> {
   const r = new Reader(form);
-  const level = r.text('level', 2);
-  if (level && !isLevel(level)) r.errors.level = 'Choose a level.';
+  const level = r.text('level', 40);
+  if (level && !courses.includes(level)) r.errors.level = 'Choose a course.';
   return r.done({
     name: r.text('name', 100, 'Enter the student’s name.'),
-    level: isLevel(level) ? level : null,
+    level: level || null,
     batch: r.text('batch', 60),
     quote: r.text('quote', 600, 'Enter what the student said.'),
     featured: r.checked('featured'),

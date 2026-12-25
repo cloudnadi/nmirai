@@ -28,7 +28,7 @@ export default async function StudentVoice() {
       <section className="pale">
         <div className="wrap section stack">
           <h2>Hear it from your level</h2>
-          <VoiceFilter voices={voices} />
+          <VoiceFilter voices={voices} courses={courses.map((c) => c.level)} />
         </div>
       </section>
       <FreeClassesBanner courses={courses} />

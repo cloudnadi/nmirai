@@ -10,7 +10,7 @@ export function FreeClassesBanner({ courses }: { courses: Course[] }) {
         <div>
           <h2>Your first two classes are free</h2>
           <p>
-            {start && `Next classes begin ${formatDate(start)}. `}One form covers N5, N4, N3 and N2.
+            {start && `Next classes begin ${formatDate(start)}. `}One form covers every course.
           </p>
         </div>
         <div className="actions">

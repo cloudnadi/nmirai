@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { nextStart, timeIST, timeJST, todayIST, type Course } from '../lib/courses.ts';
+import { nextStart, parseBooks, slugify, timeIST, timeJST, todayIST, type Course } from '../lib/courses.ts';
 import { toCsv } from '../lib/csv.ts';
 import { SESSION_SECONDS, adminConfig, configProblems, createToken, passwordMatches, tokenIsValid } from '../lib/session.ts';
 import { parseContact, parseCourse, parseRegistration } from '../lib/validation.ts';
@@ -30,6 +30,16 @@ test('the next start skips past dates and closed courses', () => {
   assert.equal(todayIST(new Date('2027-01-05T19:00:00Z')), '2027-01-06');
 });
 
+test('course names become page addresses, and books are read line by line', () => {
+  assert.equal(slugify('Spoken Japanese (Weekend)'), 'spoken-japanese-weekend');
+  assert.equal(slugify('N1'), 'n1');
+  assert.equal(slugify('会話'), '');
+  assert.deepEqual(parseBooks('TRY N2\r\n\n漢字マスター N5 | Kanji Master N5'), [
+    { title: 'TRY N2' },
+    { title: '漢字マスター N5', english: 'Kanji Master N5' },
+  ]);
+});
+
 const registration = {
   name: ' Asha ',
   age: '24',
@@ -49,7 +59,7 @@ test('a registration is trimmed and accepted', () => {
 });
 
 test('a registration reports every wrong field', () => {
-  const result = parseRegistration(form({ name: '', age: 'ten', email: 'asha', phone: '9876543210', level: 'N1' }));
+  const result = parseRegistration(form({ name: '', age: 'ten', email: 'asha', phone: '9876543210', level: '' }));
   assert.ok(!result.ok);
   assert.deepEqual(Object.keys(result.errors).sort(), ['age', 'email', 'goal', 'level', 'name', 'phone', 'source']);
 });
@@ -63,6 +73,7 @@ test('the contact form takes an email address or a phone number', () => {
 
 test('a course needs a real date, whole rupees and an end after its start', () => {
   const base = {
+    level: 'N1', position: '5',
     fee_inr: '25,000', format: 'Online', requirement: 'None', days: 'Mon', start_time: '07:00', end_time: '09:00',
     start_date: '2027-01-06', ends: 'June 2027', summary: 'Short', outcome: 'Long',
   };

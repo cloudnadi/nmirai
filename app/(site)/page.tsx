@@ -36,7 +36,7 @@ export default async function Home() {
         <h2>Get on at your level</h2>
         <div className="line">
           {courses.map((course) => (
-            <Link key={course.level} href={coursePath(course.level)} className="station">
+            <Link key={course.level} href={coursePath(course)} className="station">
               <span aria-hidden="true" className="track" />
               <strong>{course.level}</strong>
               <span className="muted">{course.summary}</span>

@@ -37,13 +37,16 @@ try {
   const { rows } = await client.query('SELECT name FROM schema_migrations');
   const applied = new Set(rows.map((r) => r.name));
   const files = (await readdir(new URL('db/', root))).filter((f) => f.endsWith('.sql')).sort();
+  let isNew = false;
   for (const file of files) {
     if (applied.has(file)) continue;
     await client.query(await readFile(new URL(`db/${file}`, root), 'utf8'));
-    if (file === '001_init.sql') await seed(client);
+    if (file === '001_init.sql') isNew = true;
     await client.query('INSERT INTO schema_migrations (name) VALUES ($1)', [file]);
     console.log(`Applied ${file}`);
   }
+  // Last, because the content uses columns that later migrations add.
+  if (isNew) await seed(client);
   await client.query('COMMIT');
 } catch (error) {
   await client.query('ROLLBACK');

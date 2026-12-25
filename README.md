@@ -21,7 +21,7 @@ If Preview is connected to the same database, test forms on a preview will save 
 
 - **Registrations**: search, filter, set a status, keep notes, delete, and download for Excel.
 - **Messages**: read what comes through the contact form and mark it done.
-- **Courses**: change fees, days, times, dates and teachers, and open or close registration.
+- **Courses**: add, hide and delete courses, change fees, days, times, dates, books and teachers, and open or close registration.
 - **Student voices**: add, edit, hide, delete, and choose which show on the homepage.
 
 Changing `ADMIN_PASSWORD` and redeploying logs everyone out.
@@ -42,4 +42,4 @@ npm run dev
 
 - `content/` is the starting content. It is loaded once into a new database, and shown when there is no database. After that, edit in admin.
 - `db/` holds the migrations. Add a new numbered `.sql` file to change the tables. Every build applies the new ones.
-- Books are in `lib/courses.ts`. The WhatsApp number is in `lib/site.ts`.
+- The WhatsApp number is in `lib/site.ts`.

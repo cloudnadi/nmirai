@@ -15,7 +15,12 @@
     "end_time": "09:00",
     "ends": "June 2027",
     "summary": "Simple conversations and basic grammar. Start here if you are new.",
-    "outcome": "After completing N5, you will be able to understand simple Japanese conversations and basic grammar patterns. N5 is widely considered the foundation level for progressing to N4."
+    "outcome": "After completing N5, you will be able to understand simple Japanese conversations and basic grammar patterns. N5 is widely considered the foundation level for progressing to N4.",
+    "slug": "n5",
+    "position": 1,
+    "guide": "I am new to Japanese",
+    "books": "みんなの日本語 初級I 第2版 本冊 | Minna no Nihongo Elementary I, main textbook\nみんなの日本語 初級I 第2版 書いて覚える文型練習帳 | Minna no Nihongo Elementary I, sentence pattern workbook\n漢字マスター N5 | Kanji Master N5",
+    "published": true
   },
   {
     "start_date": "2027-01-06",
@@ -33,7 +38,12 @@
     "end_time": "09:00",
     "ends": "June 2027",
     "summary": "Everyday conversations and basic reading, mostly through recorded classes.",
-    "outcome": "After completing N4, you will be able to understand everyday conversations, read basic Japanese passages, and communicate more confidently in daily situations. N4 helps strengthen the foundation needed for intermediate Japanese."
+    "outcome": "After completing N4, you will be able to understand everyday conversations, read basic Japanese passages, and communicate more confidently in daily situations. N4 helps strengthen the foundation needed for intermediate Japanese.",
+    "slug": "n4",
+    "position": 2,
+    "guide": "I have N5, or 150 hours of N5 study",
+    "books": "みんなの日本語 初級II 第2版 本冊 | Minna no Nihongo Elementary II, main textbook\nみんなの日本語 初級II 第2版 書いて覚える練習帳 | Minna no Nihongo Elementary II, workbook\n漢字マスター N4 | Kanji Master N4",
+    "published": true
   },
   {
     "start_date": "2027-01-04",
@@ -51,7 +61,12 @@
     "end_time": "19:30",
     "ends": "June 2027",
     "summary": "Longer texts and confident Japanese for daily life and work.",
-    "outcome": "After completing N3, you can understand everyday Japanese more naturally, read longer texts, and communicate confidently in daily life and work. It can also help you find job opportunities in small and medium-sized companies in Japan."
+    "outcome": "After completing N3, you can understand everyday Japanese more naturally, read longer texts, and communicate confidently in daily life and work. It can also help you find job opportunities in small and medium-sized companies in Japan.",
+    "slug": "n3",
+    "position": 3,
+    "guide": "I have passed N4",
+    "books": "みんなの日本語 中級I 本冊 | Minna no Nihongo Intermediate I, main textbook\nJLPT 文法 N3 ポイント&プラクティス | JLPT Grammar N3, Point & Practice\n漢字マスター N3 | Kanji Master N3",
+    "published": true
   },
   {
     "start_date": "2027-01-06",
@@ -69,6 +84,11 @@
     "end_time": "17:30",
     "ends": "October 2027",
     "summary": "News, articles and workplace Japanese at near-natural speed.",
-    "outcome": "After completing N2, you can understand Japanese used in a variety of everyday situations, follow conversations and news spoken at a near-natural speed, and read articles and texts on a range of topics. These skills can help you communicate more effectively in daily life and the workplace in Japan and prepare for a wider range of career opportunities that require Japanese language proficiency."
+    "outcome": "After completing N2, you can understand Japanese used in a variety of everyday situations, follow conversations and news spoken at a near-natural speed, and read articles and texts on a range of topics. These skills can help you communicate more effectively in daily life and the workplace in Japan and prepare for a wider range of career opportunities that require Japanese language proficiency.",
+    "slug": "n2",
+    "position": 4,
+    "guide": "I have passed N3",
+    "books": "TRY N2\nタスクベースで学ぶ日本語 中級3 | Task-Based Learning Japanese, Intermediate 3",
+    "published": true
   }
 ]

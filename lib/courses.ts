@@ -1,8 +1,11 @@
-export const LEVELS = ['N5', 'N4', 'N3', 'N2'] as const;
-export type Level = (typeof LEVELS)[number];
-
 export type Course = {
-  level: Level;
+  /** The course name, such as N5. */
+  level: string;
+  /** The last part of the page address. Set once, so links keep working. */
+  slug: string;
+  /** Courses show in this order. */
+  position: number;
+  published: boolean;
   fee_inr: number;
   format: string;
   requirement: string;
@@ -16,6 +19,9 @@ export type Course = {
   ends: string;
   summary: string;
   outcome: string;
+  /** Who the course suits, in a student's words. */
+  guide: string;
+  books: string;
   teacher_name: string;
   teacher_name_ja: string;
   teacher_note: string;
@@ -25,7 +31,7 @@ export type Course = {
 export type Voice = {
   id: number;
   name: string;
-  level: Level | null;
+  level: string | null;
   batch: string;
   quote: string;
   featured: boolean;
@@ -34,32 +40,21 @@ export type Voice = {
 
 export type Book = { title: string; english?: string };
 
-export const BOOKS: Record<Level, Book[]> = {
-  N5: [
-    { title: 'みんなの日本語 初級I 第2版 本冊', english: 'Minna no Nihongo Elementary I, main textbook' },
-    { title: 'みんなの日本語 初級I 第2版 書いて覚える文型練習帳', english: 'Minna no Nihongo Elementary I, sentence pattern workbook' },
-    { title: '漢字マスター N5', english: 'Kanji Master N5' },
-  ],
-  N4: [
-    { title: 'みんなの日本語 初級II 第2版 本冊', english: 'Minna no Nihongo Elementary II, main textbook' },
-    { title: 'みんなの日本語 初級II 第2版 書いて覚える練習帳', english: 'Minna no Nihongo Elementary II, workbook' },
-    { title: '漢字マスター N4', english: 'Kanji Master N4' },
-  ],
-  N3: [
-    { title: 'みんなの日本語 中級I 本冊', english: 'Minna no Nihongo Intermediate I, main textbook' },
-    { title: 'JLPT 文法 N3 ポイント&プラクティス', english: 'JLPT Grammar N3, Point & Practice' },
-    { title: '漢字マスター N3', english: 'Kanji Master N3' },
-  ],
-  N2: [
-    { title: 'TRY N2' },
-    { title: 'タスクベースで学ぶ日本語 中級3', english: 'Task-Based Learning Japanese, Intermediate 3' },
-  ],
-};
+/** Books are kept as text, one per line: "title | English title". */
+export const parseBooks = (text: string): Book[] =>
+  text
+    .split('\n')
+    .map((line) => line.split('|').map((part) => part.trim()))
+    .flatMap(([title, english]) => (title ? [{ title, ...(english && { english }) }] : []));
 
-export const isLevel = (value: unknown): value is Level => LEVELS.includes(value as Level);
+/** The page address for a new course: "Spoken Japanese" becomes "spoken-japanese". */
+export const slugify = (name: string) =>
+  name.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-export const coursePath = (level: Level) => `/course-details/${level.toLowerCase()}`;
-export const registerPath = (level?: Level) => (level ? `/register?level=${level}` : '/register');
+export const isJlpt = (name: string) => /^N[1-5]$/.test(name);
+
+export const coursePath = (course: Pick<Course, 'slug'>) => `/course-details/${course.slug}`;
+export const registerPath = (course?: Pick<Course, 'slug'>) => (course ? `/register?course=${course.slug}` : '/register');
 
 export const formatFee = (inr: number) => `INR ${inr.toLocaleString('en-IN')}`;
 
