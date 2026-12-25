@@ -2,8 +2,9 @@
 // Runs before every build. With no database configured it does nothing, so the site still builds.
 import { readFile, readdir } from 'node:fs/promises';
 import pg from 'pg';
+import { strictSsl } from '../lib/database-url.ts';
 
-const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
+const url = strictSsl(process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL);
 if (!url) {
   console.warn('DATABASE_URL is not set: skipping migrations. Forms and admin will be unavailable.');
   process.exit(0);

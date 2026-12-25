@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { nextStart, parseBooks, slugify, timeIST, timeJST, todayIST, type Course } from '../lib/courses.ts';
 import { toCsv } from '../lib/csv.ts';
+import { strictSsl } from '../lib/database-url.ts';
 import { emailConfig, renderEmail } from '../lib/email.ts';
 import { SESSION_SECONDS, adminConfig, configProblems, createToken, passwordMatches, tokenIsValid } from '../lib/session.ts';
 import { parseContact, parseCourse, parseEmail, parseRegistration } from '../lib/validation.ts';
@@ -140,4 +141,10 @@ test('an email needs a type, subject, message and a real course', () => {
   assert.deepEqual(bad.ok ? [] : Object.keys(bad.errors).sort(), ['body', 'kind', 'level', 'status', 'subject']);
   const good = parseEmail(form({ kind: 'notice', subject: 'Exam\r\nBcc: x', body: 'Hi', level: 'N5', status: '' }), ['N5']);
   assert.equal(good.ok && good.data.subject, 'Exam Bcc: x');
+});
+
+test('the database address always asks for a full certificate check', () => {
+  assert.equal(strictSsl('postgres://a:b@h/d?sslmode=require&channel_binding=require'), 'postgres://a:b@h/d?sslmode=verify-full&channel_binding=require');
+  assert.equal(strictSsl('postgres://a:b@localhost/d'), 'postgres://a:b@localhost/d');
+  assert.equal(strictSsl(undefined), undefined);
 });
