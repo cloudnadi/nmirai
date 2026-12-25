@@ -2,14 +2,13 @@ import Link from 'next/link';
 import { ConfirmButton } from '@/components/confirm-button';
 import { requireAdmin } from '@/lib/auth';
 import { query } from '@/lib/db';
-import { formatWhen, positiveInt, whatsappLink } from '@/lib/format';
+import { contactLink, formatWhen, positiveInt } from '@/lib/format';
 import { deleteMessage, setMessageHandled } from '../../actions';
 
 type Message = {
   id: number;
   name: string;
-  email: string;
-  phone: string;
+  contact: string;
   message: string;
   handled: boolean;
   created_at: Date;
@@ -34,8 +33,7 @@ export default async function Messages({ searchParams }: { searchParams: Promise
         <article key={m.id} className={m.handled ? 'message handled' : 'message'}>
           <h2>{m.name}{m.handled && <span className="status closed">Done</span>}</h2>
           <p className="muted">
-            {formatWhen(m.created_at)} IST · <a href={`mailto:${m.email}`}>{m.email}</a>
-            {m.phone && <> · <a href={whatsappLink(m.phone)}>{m.phone}</a></>}
+            {formatWhen(m.created_at)} IST · <a href={contactLink(m.contact)}>{m.contact}</a>
           </p>
           <p className="prewrap">{m.message}</p>
           <div className="row-actions">

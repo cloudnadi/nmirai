@@ -32,29 +32,32 @@ test('the next start skips past dates and closed courses', () => {
 
 const registration = {
   name: ' Asha ',
-  email: 'asha@example.com',
+  age: '24',
   phone: '+91 98765 43210',
   level: 'N5',
-  current_level: 'New to Japanese',
+  goal: 'For career opportunities',
+  source: 'Instagram',
 };
 
 test('a registration is trimmed and accepted', () => {
   const result = parseRegistration(form(registration));
   assert.ok(result.ok);
   assert.equal(result.data.name, 'Asha');
-  assert.equal(result.data.message, '');
+  assert.equal(result.data.age, 24);
+  assert.equal(result.data.email, '');
 });
 
 test('a registration reports every wrong field', () => {
-  const result = parseRegistration(form({ name: '', email: 'asha', phone: '9876543210', level: 'N1' }));
+  const result = parseRegistration(form({ name: '', age: 'ten', email: 'asha', phone: '9876543210', level: 'N1' }));
   assert.ok(!result.ok);
-  assert.deepEqual(Object.keys(result.errors).sort(), ['current_level', 'email', 'level', 'name', 'phone']);
+  assert.deepEqual(Object.keys(result.errors).sort(), ['age', 'email', 'goal', 'level', 'name', 'phone', 'source']);
 });
 
-test('the phone number is optional on the contact form, but still checked', () => {
-  const base = { name: 'Asha', email: 'asha@example.com', message: 'Hello' };
-  assert.ok(parseContact(form(base)).ok);
-  assert.ok(!parseContact(form({ ...base, phone: 'call me' })).ok);
+test('the contact form takes an email address or a phone number', () => {
+  const base = { name: 'Asha', message: 'Hello' };
+  assert.ok(parseContact(form({ ...base, contact: 'asha@example.com' })).ok);
+  assert.ok(parseContact(form({ ...base, contact: '+91 98765 43210' })).ok);
+  assert.ok(!parseContact(form({ ...base, contact: 'call me' })).ok);
 });
 
 test('a course needs a real date, whole rupees and an end after its start', () => {

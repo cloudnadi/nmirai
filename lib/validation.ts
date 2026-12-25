@@ -1,16 +1,24 @@
-import { isLevel, type Course, type Level, type Voice } from './courses.ts';
+import { LEVELS, isLevel, type Course, type Level, type Voice } from './courses.ts';
 
 export type Errors = Record<string, string>;
 export type Parsed<T> = { ok: true; data: T } | { ok: false; errors: Errors };
 
-export const CURRENT_LEVELS = [
-  'New to Japanese',
-  'Studying N5',
-  'Passed N5',
-  'Passed N4',
-  'Passed N3',
-  'Passed N2 or above',
-  'Not sure',
+export const GOALS = [
+  'To prepare for studies in Japan',
+  'For career opportunities',
+  'To make daily life in Japan easier',
+  'To qualify for JLPT, JFT, NAT',
+  'For travel or cultural interest',
+  'As a hobby or personal interest',
+] as const;
+
+export const SOURCES = [
+  'Referral from a friend or family member',
+  'Earlier student',
+  'LinkedIn',
+  'Instagram',
+  'WMF',
+  'Other',
 ] as const;
 
 export const STATUSES = {
@@ -27,6 +35,11 @@ export const isStatus = (value: unknown): value is Status =>
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE = /^\+[\d\s().-]+$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function isPhone(value: string) {
+  const digits = value.replace(/\D/g, '').length;
+  return PHONE.test(value) && digits >= 8 && digits <= 15;
+}
 
 /** Collects one error per field, so the form can show them all at once. */
 class Reader {
@@ -46,19 +59,24 @@ class Reader {
   }
 
   email(name: string) {
-    const value = this.text(name, 254, 'Enter your email address.');
-    if (!this.errors[name] && !EMAIL.test(value)) {
+    const value = this.text(name, 254);
+    if (value && !this.errors[name] && !EMAIL.test(value)) {
       this.errors[name] = 'Enter a full email address, like name@example.com.';
     }
     return value;
   }
 
-  phone(name: string, missing?: string) {
-    const value = this.text(name, 30, missing);
-    const digits = value.replace(/\D/g, '').length;
-    if (value && !this.errors[name] && (!PHONE.test(value) || digits < 8 || digits > 15)) {
+  phone(name: string) {
+    const value = this.text(name, 30, 'Enter your WhatsApp number.');
+    if (!this.errors[name] && !isPhone(value)) {
       this.errors[name] = 'Enter the number with its country code, like +91 98765 43210.';
     }
+    return value;
+  }
+
+  choice(name: string, options: readonly string[]) {
+    const value = this.text(name, 100);
+    if (!options.includes(value)) this.errors[name] = 'Choose one.';
     return value;
   }
 
@@ -78,39 +96,45 @@ class Reader {
 }
 
 export type RegistrationInput = {
-  name: string;
-  email: string;
-  phone: string;
   level: Level;
-  current_level: string;
+  goal: string;
+  source: string;
+  name: string;
+  age: number;
+  phone: string;
+  email: string;
   message: string;
 };
 
 export function parseRegistration(form: FormData): Parsed<RegistrationInput> {
   const r = new Reader(form);
-  const data = {
-    name: r.text('name', 100, 'Enter your name.'),
-    email: r.email('email'),
-    phone: r.phone('phone', 'Enter your WhatsApp number.'),
-    level: r.text('level', 2) as Level,
-    current_level: r.text('current_level', 50),
-    message: r.text('message', 2000),
-  };
-  if (!isLevel(data.level)) r.errors.level = 'Choose a course.';
-  if (!(CURRENT_LEVELS as readonly string[]).includes(data.current_level)) {
-    r.errors.current_level = 'Choose the closest match.';
+  const age = r.text('age', 3, 'Enter your age.');
+  if (!r.errors.age && !(/^\d+$/.test(age) && Number(age) >= 3 && Number(age) <= 120)) {
+    r.errors.age = 'Enter your age in years.';
   }
-  return r.done(data);
+  return r.done({
+    level: r.choice('level', LEVELS) as Level,
+    goal: r.choice('goal', GOALS),
+    source: r.choice('source', SOURCES),
+    name: r.text('name', 100, 'Enter your name.'),
+    age: Number(age),
+    phone: r.phone('phone'),
+    email: r.email('email'),
+    message: r.text('message', 2000),
+  });
 }
 
-export type ContactInput = { name: string; email: string; phone: string; message: string };
+export type ContactInput = { name: string; contact: string; message: string };
 
 export function parseContact(form: FormData): Parsed<ContactInput> {
   const r = new Reader(form);
+  const contact = r.text('contact', 254, 'Enter your WhatsApp number or email.');
+  if (!r.errors.contact && !EMAIL.test(contact) && !isPhone(contact)) {
+    r.errors.contact = 'Enter an email address, or a number with its country code, like +91 98765 43210.';
+  }
   return r.done({
     name: r.text('name', 100, 'Enter your name.'),
-    email: r.email('email'),
-    phone: r.phone('phone'),
+    contact,
     message: r.text('message', 4000, 'Write your question.'),
   });
 }

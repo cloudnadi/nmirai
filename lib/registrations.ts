@@ -6,10 +6,12 @@ import { isStatus, type Status } from './validation.ts';
 export type Registration = {
   id: number;
   name: string;
-  email: string;
   phone: string;
+  email: string;
+  age: number;
   level: Level;
-  current_level: string;
+  goal: string;
+  source: string;
   message: string;
   status: Status;
   notes: string;

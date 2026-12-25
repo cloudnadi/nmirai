@@ -59,7 +59,7 @@ export default async function Registrations({ searchParams }: { searchParams: Pr
                 <th scope="col">Course</th>
                 <th scope="col">Status</th>
                 <th scope="col">Contact</th>
-                <th scope="col">Japanese now</th>
+                <th scope="col">Main goal</th>
                 <th scope="col">Received (IST)</th>
               </tr>
             </thead>
@@ -71,10 +71,9 @@ export default async function Registrations({ searchParams }: { searchParams: Pr
                   <td><span className={`status ${r.status}`}>{STATUSES[r.status]}</span></td>
                   <td>
                     <a href={whatsappLink(r.phone)}>{r.phone}</a>
-                    <br />
-                    <a href={`mailto:${r.email}`}>{r.email}</a>
+                    {r.email && <><br /><a href={`mailto:${r.email}`}>{r.email}</a></>}
                   </td>
-                  <td>{r.current_level}</td>
+                  <td>{r.goal}</td>
                   <td>{formatWhen(r.created_at)}</td>
                 </tr>
               ))}

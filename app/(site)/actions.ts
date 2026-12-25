@@ -18,7 +18,7 @@ export async function register(_: FormState, form: FormData): Promise<FormState>
   if (isBot(form)) return { ok: true };
   const parsed = parseRegistration(form);
   if (!parsed.ok) return invalid(parsed.errors);
-  const { name, email, phone, level, current_level, message } = parsed.data;
+  const { level, goal, source, name, age, phone, email, message } = parsed.data;
   if (!hasDatabase()) return FAILED;
   try {
     const course = (await getCourses()).find((c) => c.level === level);
@@ -26,9 +26,9 @@ export async function register(_: FormState, form: FormData): Promise<FormState>
     // Generous, because a family or college can share one address.
     if (!(await withinLimit('form', 20, 60))) return TOO_MANY;
     await query(
-      `INSERT INTO registrations (name, email, phone, level, current_level, message)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
-      [name, email, phone, level, current_level, message],
+      `INSERT INTO registrations (level, goal, source, name, age, phone, email, message)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [level, goal, source, name, age, phone, email, message],
     );
     return { ok: true };
   } catch (error) {
@@ -41,16 +41,11 @@ export async function sendMessage(_: FormState, form: FormData): Promise<FormSta
   if (isBot(form)) return { ok: true };
   const parsed = parseContact(form);
   if (!parsed.ok) return invalid(parsed.errors);
-  const { name, email, phone, message } = parsed.data;
+  const { name, contact, message } = parsed.data;
   if (!hasDatabase()) return FAILED;
   try {
     if (!(await withinLimit('form', 20, 60))) return TOO_MANY;
-    await query('INSERT INTO messages (name, email, phone, message) VALUES ($1, $2, $3, $4)', [
-      name,
-      email,
-      phone,
-      message,
-    ]);
+    await query('INSERT INTO messages (name, contact, message) VALUES ($1, $2, $3)', [name, contact, message]);
     return { ok: true };
   } catch (error) {
     console.error('Saving a message failed', error);

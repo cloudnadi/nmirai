@@ -32,10 +32,12 @@ CREATE TABLE voices (
 CREATE TABLE registrations (
   id            integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   name          text NOT NULL,
-  email         text NOT NULL,
   phone         text NOT NULL,
+  email         text NOT NULL DEFAULT '',
+  age           integer NOT NULL,
   level         text NOT NULL REFERENCES courses (level),
-  current_level text NOT NULL,
+  goal          text NOT NULL,
+  source        text NOT NULL,
   message       text NOT NULL DEFAULT '',
   status        text NOT NULL DEFAULT 'new'
                 CHECK (status IN ('new', 'contacted', 'trial', 'enrolled', 'closed')),
@@ -47,8 +49,7 @@ CREATE INDEX registrations_created_at ON registrations (created_at DESC);
 CREATE TABLE messages (
   id         integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   name       text NOT NULL,
-  email      text NOT NULL,
-  phone      text NOT NULL DEFAULT '',
+  contact    text NOT NULL,  -- an email address or a WhatsApp number
   message    text NOT NULL,
   handled    boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now()

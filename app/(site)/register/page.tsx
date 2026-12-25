@@ -4,13 +4,18 @@ import { ActionForm, Field, Trap } from '@/components/action-form';
 import { getCourses } from '@/lib/content';
 import { coursePath, formatDate, formatFee, isLevel, timeIST } from '@/lib/courses';
 import { WHATSAPP_URL } from '@/lib/site';
-import { CURRENT_LEVELS } from '@/lib/validation';
+import { GOALS, SOURCES } from '@/lib/validation';
 import { register } from '../actions';
 
 export const metadata: Metadata = {
   title: 'Register',
   description: 'Register for an NMirai Japanese course. Your first two classes are free.',
 };
+
+const choices = (values: readonly string[]) => [
+  { value: '', label: 'Choose one', disabled: true },
+  ...values.map((value) => ({ value, label: value })),
+];
 
 export default async function Register({ searchParams }: { searchParams: Promise<{ level?: string }> }) {
   const { level } = await searchParams;
@@ -23,7 +28,10 @@ export default async function Register({ searchParams }: { searchParams: Promise
         <div className="wrap page-head">
           <div className="page-head-copy">
             <h1>Register for a course</h1>
-            <p>Your first two classes are free. Tell us your level and we’ll contact you with the class details.</p>
+            <p>
+              We’ll send you the class details, with the Zoom link and payment link. Your first two classes are free. If
+              you change your mind, just don’t go ahead with the payment.
+            </p>
           </div>
         </div>
       </section>
@@ -38,7 +46,7 @@ export default async function Register({ searchParams }: { searchParams: Promise
                 success={
                   <>
                     <h2>Thank you, we have your registration</h2>
-                    <p>We’ll contact you by WhatsApp or email with your class details.</p>
+                    <p>We’ll send your class details, with the Zoom link, to your WhatsApp number.</p>
                     <div className="actions">
                       <a className="button" href={WHATSAPP_URL}>Message us on WhatsApp</a>
                       <Link className="button outline" href="/">Go to the homepage</Link>
@@ -46,18 +54,9 @@ export default async function Register({ searchParams }: { searchParams: Promise
                   </>
                 }
               >
-                <Field name="name" label="Your name" autoComplete="name" />
-                <Field name="email" label="Email" type="email" autoComplete="email" />
-                <Field
-                  name="phone"
-                  label="WhatsApp number"
-                  hint="With country code, like +91 98765 43210"
-                  type="tel"
-                  autoComplete="tel"
-                />
                 <Field
                   name="level"
-                  label="Course"
+                  label="Which course would you like to join?"
                   defaultValue={chosen?.level ?? ''}
                   options={[
                     { value: '', label: 'Choose a course', disabled: true },
@@ -71,17 +70,30 @@ export default async function Register({ searchParams }: { searchParams: Promise
                   ]}
                 />
                 <Field
-                  name="current_level"
-                  label="Your Japanese now"
+                  name="goal"
+                  label="Why would you like to learn Japanese?"
+                  hint="Choose your main goal"
                   defaultValue=""
-                  options={[
-                    { value: '', label: 'Choose the closest match', disabled: true },
-                    ...CURRENT_LEVELS.map((value) => ({ value, label: value })),
-                  ]}
+                  options={choices(GOALS)}
                 />
+                <Field
+                  name="source"
+                  label="How did you hear about NMirai?"
+                  defaultValue=""
+                  options={choices(SOURCES)}
+                />
+                <Field name="name" label="Name" autoComplete="name" />
+                <Field name="age" label="Age" inputMode="numeric" />
+                <Field
+                  name="phone"
+                  label="WhatsApp number"
+                  hint="With country code, like +91 98765 43210. We’ll send the class link and updates here."
+                  type="tel"
+                  autoComplete="tel"
+                />
+                <Field name="email" label="Email" type="email" autoComplete="email" optional />
                 <Field name="message" label="Anything we should know?" rows={4} optional />
                 <Trap />
-                <p className="hint">We’ll use these details to contact you about your classes.</p>
               </ActionForm>
             ) : (
               <div className="form-done">

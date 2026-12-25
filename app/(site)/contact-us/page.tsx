@@ -33,17 +33,13 @@ export default async function Contact() {
                 action={sendMessage}
                 submit="Send message"
                 pending="Sending…"
-                success={<p><strong>Thank you, we have your message.</strong> We’ll reply by email or WhatsApp.</p>}
+                success={<p><strong>Thank you, we have your message.</strong> We’ll get back to you within a few days.</p>}
               >
                 <Field name="name" label="Your name" autoComplete="name" />
-                <Field name="email" label="Email" type="email" autoComplete="email" />
                 <Field
-                  name="phone"
-                  label="WhatsApp number"
-                  hint="With country code, like +91 98765 43210"
-                  type="tel"
-                  autoComplete="tel"
-                  optional
+                  name="contact"
+                  label="WhatsApp number or email"
+                  hint="For a number, include the country code, like +91 98765 43210"
                 />
                 <Field name="message" label="Your question" rows={5} />
                 <Trap />
