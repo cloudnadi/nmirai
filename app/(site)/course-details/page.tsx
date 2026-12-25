@@ -35,7 +35,7 @@ export default async function Courses() {
             <div className="calendar">
               <div>{formatDate(start, { month: 'long', year: 'numeric' })}</div>
               <strong>{formatDate(start, { day: 'numeric' })}</strong>
-              <p>{formatDate(start, { weekday: 'long' })}, classes begin</p>
+              <p>{formatDate(start, { weekday: 'long' })}, next classes begin</p>
             </div>
           )}
         </div>
