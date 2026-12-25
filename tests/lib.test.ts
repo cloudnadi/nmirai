@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { nextStart, timeIST, timeJST, todayIST, type Course } from '../lib/courses.ts';
 import { toCsv } from '../lib/csv.ts';
-import { SESSION_SECONDS, adminConfig, createToken, passwordMatches, tokenIsValid } from '../lib/session.ts';
+import { SESSION_SECONDS, adminConfig, configProblems, createToken, passwordMatches, tokenIsValid } from '../lib/session.ts';
 import { parseContact, parseCourse, parseRegistration } from '../lib/validation.ts';
 
 const form = (values: Record<string, string>) => {
@@ -84,6 +84,14 @@ test('admin stays shut without a long enough password and secret', () => {
   assert.deepEqual(adminConfig({ ADMIN_PASSWORD: config.password, SESSION_SECRET: config.secret }), config);
   assert.ok(passwordMatches(config.password, config));
   assert.ok(!passwordMatches('wrong', config));
+});
+
+test('setup problems say whether a value is missing or too short', () => {
+  assert.deepEqual(configProblems({ ADMIN_PASSWORD: 'short' }), [
+    { name: 'ADMIN_PASSWORD', minimum: 12, problem: 'short' },
+    { name: 'SESSION_SECRET', minimum: 32, problem: 'missing' },
+  ]);
+  assert.deepEqual(configProblems({ ADMIN_PASSWORD: config.password, SESSION_SECRET: config.secret }), []);
 });
 
 test('sessions expire, resist tampering and end when the password changes', () => {
