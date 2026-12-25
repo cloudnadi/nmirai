@@ -1,5 +1,6 @@
 'use server';
 
+import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -7,10 +8,12 @@ import { requireAdmin } from '@/lib/auth';
 import { getAllCourses } from '@/lib/content';
 import { slugify } from '@/lib/courses';
 import { hasDatabase, query } from '@/lib/db';
+import { emailConfig, linkOrigin, renderEmail, sendGroup } from '@/lib/email';
 import { invalid, type FormState } from '@/lib/form-state';
+import { deliver, getEmail } from '@/lib/mailing';
 import { withinLimit } from '@/lib/rate-limit';
 import { SESSION_COOKIE, SESSION_SECONDS, adminConfig, createToken, passwordMatches } from '@/lib/session';
-import { isStatus, parseCourse, parseVoice } from '@/lib/validation';
+import { isStatus, parseAddress, parseCourse, parseEmail, parseVoice } from '@/lib/validation';
 
 const cookieOptions = {
   httpOnly: true,
@@ -43,7 +46,9 @@ export async function saveRegistration(id: number, _: FormState, form: FormData)
   const notes = String(form.get('notes') ?? '').trim();
   if (!isStatus(status)) return invalid({ status: 'Choose a status.' });
   if (notes.length > 4000) return invalid({ notes: 'Please keep this under 4000 characters.' });
-  await query('UPDATE registrations SET status = $2, notes = $3 WHERE id = $1', [id, status, notes]);
+  await query('UPDATE registrations SET status = $2, notes = $3, offers_ok = $4 WHERE id = $1', [
+    id, status, notes, form.get('offers_ok') === 'on',
+  ]);
   revalidatePath('/admin', 'layout');
   return { ok: true, message: 'Saved.' };
 }
@@ -154,4 +159,55 @@ export async function deleteVoice(id: number) {
   await query('DELETE FROM voices WHERE id = $1', [id]);
   refreshSite();
   redirect('/admin/voices');
+}
+
+/** `id` is null for a new email. */
+export async function saveEmail(id: number | null, _: FormState, form: FormData): Promise<FormState> {
+  await requireAdmin();
+  const parsed = parseEmail(form, (await getAllCourses()).map((c) => c.level));
+  if (!parsed.ok) return invalid(parsed.errors);
+  const { kind, subject, body, level, status } = parsed.data;
+  const values = [kind, subject, body, level, status];
+  const [saved] =
+    id === null
+      ? await query<{ id: number }>(
+          'INSERT INTO emails (kind, subject, body, level, status) VALUES ($1, $2, $3, $4, $5) RETURNING id',
+          values,
+        )
+      : await query<{ id: number }>(
+          `UPDATE emails SET kind = $1, subject = $2, body = $3, level = $4, status = $5
+           WHERE id = $6 AND state = 'draft' RETURNING id`,
+          [...values, id],
+        );
+  if (!saved) return { message: 'This email has already been sent, so it can’t be changed.' };
+  redirect(`/admin/emails/${saved.id}`);
+}
+
+export async function sendTestEmail(id: number, _: FormState, form: FormData): Promise<FormState> {
+  await requireAdmin();
+  const parsed = parseAddress(form);
+  if (!parsed.ok) return invalid(parsed.errors);
+  const config = emailConfig();
+  const email = await getEmail(id);
+  if (!config || !email) return { message: 'Sending isn’t set up yet.' };
+  // The unsubscribe link in a test leads to a page that says it doesn't work, so nobody is unsubscribed by it.
+  const { subject, text, html } = renderEmail(email, 'Asha', `${linkOrigin()}/unsubscribe/test`);
+  const result = await sendGroup(config, `nmirai-test-${randomUUID()}`, [
+    { to: parsed.data, subject: `[Test] ${subject}`, text, html },
+  ]);
+  if (!result.ok) return { message: result.problem };
+  const rejected = result.rejected.get(0);
+  return rejected ? { message: `Resend refused this: ${rejected}` } : { ok: true, message: `Test sent to ${parsed.data}.` };
+}
+
+export async function sendEmail(id: number) {
+  await requireAdmin();
+  await deliver(id);
+  revalidatePath('/admin', 'layout');
+}
+
+export async function deleteEmail(id: number) {
+  await requireAdmin();
+  await query("DELETE FROM emails WHERE id = $1 AND state = 'draft'", [id]);
+  redirect('/admin/emails');
 }

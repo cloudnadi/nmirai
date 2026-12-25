@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ActionForm, Field, Trap } from '@/components/action-form';
+import { ActionForm, Checkbox, Field, Trap } from '@/components/action-form';
 import { getCourses } from '@/lib/content';
 import { coursePath, formatDate, formatFee, timeIST } from '@/lib/courses';
 import { WHATSAPP_URL } from '@/lib/site';
@@ -91,8 +91,9 @@ export default async function Register({ searchParams }: { searchParams: Promise
                   type="tel"
                   autoComplete="tel"
                 />
-                <Field name="email" label="Email" type="email" autoComplete="email" />
+                <Field name="email" label="Email" hint="For class and exam notices." type="email" autoComplete="email" />
                 <Field name="message" label="Anything we should know?" rows={4} optional />
+                <Checkbox name="offers_ok" label="Also email me about new batches and offers" />
                 <Trap />
               </ActionForm>
             ) : (

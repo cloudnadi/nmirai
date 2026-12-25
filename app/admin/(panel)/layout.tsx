@@ -17,6 +17,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
           items={[
             { href: '/admin', label: 'Registrations', exact: true, also: '/admin/registrations' },
             { href: '/admin/messages', label: open?.count ? `Messages (${open.count})` : 'Messages' },
+            { href: '/admin/emails', label: 'Emails' },
             { href: '/admin/courses', label: 'Courses' },
             { href: '/admin/voices', label: 'Student voices' },
           ]}

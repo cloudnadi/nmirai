@@ -1,4 +1,5 @@
 import { type Course, type Voice } from './courses.ts';
+import { isKind, type Kind } from './email.ts';
 
 export type Errors = Record<string, string>;
 export type Parsed<T> = { ok: true; data: T } | { ok: false; errors: Errors };
@@ -104,6 +105,7 @@ export type RegistrationInput = {
   phone: string;
   email: string;
   message: string;
+  offers_ok: boolean;
 };
 
 export function parseRegistration(form: FormData): Parsed<RegistrationInput> {
@@ -121,6 +123,7 @@ export function parseRegistration(form: FormData): Parsed<RegistrationInput> {
     phone: r.phone('phone'),
     email: r.email('email'),
     message: r.text('message', 2000),
+    offers_ok: r.checked('offers_ok'),
   });
 }
 
@@ -172,6 +175,31 @@ export function parseCourse(form: FormData): Parsed<Omit<Course, 'slug'>> {
   }
   if (!r.errors.start_date && !isDate(data.start_date)) r.errors.start_date = 'Enter a valid date.';
   return r.done(data);
+}
+
+export type EmailInput = { kind: Kind; subject: string; body: string; level: string; status: Status | '' };
+
+export function parseEmail(form: FormData, courses: string[]): Parsed<EmailInput> {
+  const r = new Reader(form);
+  const kind = form.get('kind');
+  if (!isKind(kind)) r.errors.kind = 'Choose one.';
+  const level = r.text('level', 40);
+  if (level && !courses.includes(level)) r.errors.level = 'Choose a course.';
+  const status = r.text('status', 20);
+  if (status && !isStatus(status)) r.errors.status = 'Choose a status.';
+  return r.done({
+    kind: kind as Kind,
+    level,
+    status: status as Status | '',
+    // One line, because it becomes an email header.
+    subject: r.text('subject', 150, 'Enter a subject.').replace(/\s+/g, ' '),
+    body: r.text('body', 10_000, 'Write the message.').replaceAll('\r\n', '\n'),
+  });
+}
+
+export function parseAddress(form: FormData): Parsed<string> {
+  const r = new Reader(form);
+  return r.done(r.email('address'));
 }
 
 export function isDate(value: string) {
