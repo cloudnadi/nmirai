@@ -22,7 +22,7 @@ export default async function RegistrationPage({ params }: { params: Promise<{ i
         <div><dt>Heard about us</dt><dd>{r.source}</dd></div>
         <div><dt>Age</dt><dd>{r.age}</dd></div>
         <div><dt>WhatsApp</dt><dd><a href={whatsappLink(r.phone)}>{r.phone}</a></dd></div>
-        {r.email && <div><dt>Email</dt><dd><a href={`mailto:${r.email}`}>{r.email}</a></dd></div>}
+        <div><dt>Email</dt><dd><a href={`mailto:${r.email}`}>{r.email}</a></dd></div>
         <div><dt>Received (IST)</dt><dd>{formatWhen(r.created_at)}</dd></div>
         {r.message && <div><dt>Their note</dt><dd className="prewrap">{r.message}</dd></div>}
       </dl>

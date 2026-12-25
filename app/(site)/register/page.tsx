@@ -91,7 +91,7 @@ export default async function Register({ searchParams }: { searchParams: Promise
                   type="tel"
                   autoComplete="tel"
                 />
-                <Field name="email" label="Email" type="email" autoComplete="email" optional />
+                <Field name="email" label="Email" type="email" autoComplete="email" />
                 <Field name="message" label="Anything we should know?" rows={4} optional />
                 <Trap />
               </ActionForm>

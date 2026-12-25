@@ -33,6 +33,7 @@ test('the next start skips past dates and closed courses', () => {
 const registration = {
   name: ' Asha ',
   age: '24',
+  email: 'asha@example.com',
   phone: '+91 98765 43210',
   level: 'N5',
   goal: 'For career opportunities',
@@ -44,7 +45,7 @@ test('a registration is trimmed and accepted', () => {
   assert.ok(result.ok);
   assert.equal(result.data.name, 'Asha');
   assert.equal(result.data.age, 24);
-  assert.equal(result.data.email, '');
+  assert.equal(result.data.message, '');
 });
 
 test('a registration reports every wrong field', () => {

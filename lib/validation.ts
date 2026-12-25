@@ -59,8 +59,8 @@ class Reader {
   }
 
   email(name: string) {
-    const value = this.text(name, 254);
-    if (value && !this.errors[name] && !EMAIL.test(value)) {
+    const value = this.text(name, 254, 'Enter your email address.');
+    if (!this.errors[name] && !EMAIL.test(value)) {
       this.errors[name] = 'Enter a full email address, like name@example.com.';
     }
     return value;

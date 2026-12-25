@@ -71,7 +71,8 @@ export default async function Registrations({ searchParams }: { searchParams: Pr
                   <td><span className={`status ${r.status}`}>{STATUSES[r.status]}</span></td>
                   <td>
                     <a href={whatsappLink(r.phone)}>{r.phone}</a>
-                    {r.email && <><br /><a href={`mailto:${r.email}`}>{r.email}</a></>}
+                    <br />
+                    <a href={`mailto:${r.email}`}>{r.email}</a>
                   </td>
                   <td>{r.goal}</td>
                   <td>{formatWhen(r.created_at)}</td>

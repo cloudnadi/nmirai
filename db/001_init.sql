@@ -33,7 +33,7 @@ CREATE TABLE registrations (
   id            integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   name          text NOT NULL,
   phone         text NOT NULL,
-  email         text NOT NULL DEFAULT '',
+  email         text NOT NULL,
   age           integer NOT NULL,
   level         text NOT NULL REFERENCES courses (level),
   goal          text NOT NULL,
