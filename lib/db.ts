@@ -1,6 +1,7 @@
 import 'server-only';
 import { attachDatabasePool } from '@vercel/functions';
 import pg from 'pg';
+import { strictSsl } from './database-url.ts';
 
 export const hasDatabase = () => Boolean(process.env.DATABASE_URL);
 
@@ -9,7 +10,7 @@ let pool: pg.Pool | undefined;
 function getPool() {
   if (!pool) {
     pool = new pg.Pool({
-      connectionString: process.env.DATABASE_URL,
+      connectionString: strictSsl(process.env.DATABASE_URL),
       max: 5,
       idleTimeoutMillis: 5000,
       connectionTimeoutMillis: 10_000,

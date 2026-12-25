@@ -14,6 +14,7 @@ export type Registration = {
   message: string;
   status: Status;
   notes: string;
+  offers_ok: boolean;
   created_at: Date;
 };
 

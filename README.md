@@ -21,8 +21,19 @@ If Preview is connected to the same database, test forms on a preview will save 
 
 - **Registrations**: search, filter, set a status, keep notes, delete, and download for Excel.
 - **Messages**: read what comes through the contact form and mark it done.
+- **Emails**: write exam notices, class news and promotions, send yourself a test, then send to a course or status.
 - **Courses**: add, hide and delete courses, change fees, days, times, dates, books and teachers, and open or close registration.
 - **Student voices**: add, edit, hide, delete, and choose which show on the homepage.
+
+## Turn on emails
+
+1. Create an account at [resend.com](https://resend.com) and add `nmirai.com` as a domain. Add the DNS records it shows.
+2. Create an API key there. In Vercel, set `RESEND_API_KEY` to it, and `EMAIL_FROM` to something like `NMirai <info@nmirai.com>`. `EMAIL_REPLY_TO` is optional.
+3. Redeploy, write an email in admin, and send yourself a test.
+
+Promotions only go to people who ticked the box on the registration form, or whose registration you ticked in admin. Every email has a link to stop them. If a send stops early, for example at Resend's daily limit, open the email and continue: nobody gets it twice within 24 hours of the first attempt, and people already marked as sent are skipped.
+
+## Good to know
 
 Changing `ADMIN_PASSWORD` and redeploying logs everyone out.
 

@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { nextStart, parseBooks, slugify, timeIST, timeJST, todayIST, type Course } from '../lib/courses.ts';
 import { toCsv } from '../lib/csv.ts';
+import { strictSsl } from '../lib/database-url.ts';
+import { emailConfig, renderEmail } from '../lib/email.ts';
 import { SESSION_SECONDS, adminConfig, configProblems, createToken, passwordMatches, tokenIsValid } from '../lib/session.ts';
-import { parseContact, parseCourse, parseRegistration } from '../lib/validation.ts';
+import { parseContact, parseCourse, parseEmail, parseRegistration } from '../lib/validation.ts';
 
 const form = (values: Record<string, string>) => {
   const data = new FormData();
@@ -117,4 +119,32 @@ test('sessions expire, resist tampering and end when the password changes', () =
 
 test('CSV cells are quoted, and cannot run as formulas', () => {
   assert.equal(toCsv([['a,b', 'say "hi"', '=1+1', '+91 98765']]), '\uFEFF"a,b","say ""hi""",\'=1+1,\'+91 98765\r\n');
+});
+
+test('emails escape what people type, link addresses, and carry a way to stop', () => {
+  const mail = { kind: 'offer' as const, subject: 'Hi {name}', body: 'Dear {name},\n\nSee https://www.nmirai.com/register. <b>Now</b>' };
+  const { subject, html, text } = renderEmail(mail, '<i>$&', 'https://x.test/unsubscribe/1');
+  assert.equal(subject, 'Hi <i>$&');
+  assert.match(html, /Dear &lt;i&gt;\$&amp;,/);
+  assert.match(html, /<a href="https:\/\/www\.nmirai\.com\/register"[^>]*>https:\/\/www\.nmirai\.com\/register<\/a>\. &lt;b&gt;/);
+  for (const part of [html, text]) assert.ok(part.includes('https://x.test/unsubscribe/1'));
+});
+
+test('sending stays off until it is set up', () => {
+  assert.equal(emailConfig({}), null);
+  assert.equal(emailConfig({ RESEND_API_KEY: 'k', EMAIL_FROM: 'NMirai' }), null);
+  assert.equal(emailConfig({ RESEND_API_KEY: 'k', EMAIL_FROM: 'NMirai <a@b.co>' })?.from, 'NMirai <a@b.co>');
+});
+
+test('an email needs a type, subject, message and a real course', () => {
+  const bad = parseEmail(form({ kind: 'spam', level: 'N9', status: 'x' }), ['N5']);
+  assert.deepEqual(bad.ok ? [] : Object.keys(bad.errors).sort(), ['body', 'kind', 'level', 'status', 'subject']);
+  const good = parseEmail(form({ kind: 'notice', subject: 'Exam\r\nBcc: x', body: 'Hi', level: 'N5', status: '' }), ['N5']);
+  assert.equal(good.ok && good.data.subject, 'Exam Bcc: x');
+});
+
+test('the database address always asks for a full certificate check', () => {
+  assert.equal(strictSsl('postgres://a:b@h/d?sslmode=require&channel_binding=require'), 'postgres://a:b@h/d?sslmode=verify-full&channel_binding=require');
+  assert.equal(strictSsl('postgres://a:b@localhost/d'), 'postgres://a:b@localhost/d');
+  assert.equal(strictSsl(undefined), undefined);
 });
