@@ -4,7 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/auth';
-import { isLevel } from '@/lib/courses';
+import { getAllCourses } from '@/lib/content';
+import { slugify } from '@/lib/courses';
 import { hasDatabase, query } from '@/lib/db';
 import { invalid, type FormState } from '@/lib/form-state';
 import { withinLimit } from '@/lib/rate-limit';
@@ -65,31 +66,69 @@ export async function deleteMessage(id: number) {
   revalidatePath('/admin', 'layout');
 }
 
-export async function saveCourse(level: string, _: FormState, form: FormData): Promise<FormState> {
+const isTaken = (error: unknown) => (error as { code?: string }).code === '23505';
+
+/** `slug` is null for a new course. */
+export async function saveCourse(slug: string | null, _: FormState, form: FormData): Promise<FormState> {
   await requireAdmin();
-  if (!isLevel(level)) return { message: 'That course doesn’t exist.' };
   const parsed = parseCourse(form);
   if (!parsed.ok) return invalid(parsed.errors);
   const c = parsed.data;
+  const address = slug ?? slugify(c.level);
+  if (!address) return invalid({ level: 'Use at least one English letter or number, for the page address.' });
+  if (address === 'new') return invalid({ level: 'Choose another name.' });
+  const values = [
+    address, c.level, c.position, c.published, c.fee_inr, c.format, c.requirement, c.days, c.days_note,
+    c.start_time, c.end_time, c.start_date, c.ends, c.summary, c.outcome, c.guide, c.books,
+    c.teacher_name, c.teacher_name_ja, c.teacher_note, c.registration_open,
+  ];
+  const columns = `level, position, published, fee_inr, format, requirement, days, days_note,
+    start_time, end_time, start_date, ends, summary, outcome, guide, books,
+    teacher_name, teacher_name_ja, teacher_note, registration_open`;
+  const slots = values.slice(1).map((_, i) => `$${i + 2}`).join(', ');
+  try {
+    if (slug === null) {
+      await query(`INSERT INTO courses (slug, ${columns}) VALUES ($1, ${slots})`, values);
+    } else {
+      // Registrations follow a renamed course by themselves. Student voices are moved here.
+      await query(
+        `WITH moved AS (
+           UPDATE voices SET level = $2 WHERE level = (SELECT level FROM courses WHERE slug = $1)
+         )
+         UPDATE courses SET (${columns}, updated_at) = (${slots}, now()) WHERE slug = $1`,
+        values,
+      );
+    }
+  } catch (error) {
+    if (isTaken(error)) return invalid({ level: 'There is already a course with this name.' });
+    throw error;
+  }
+  refreshSite();
+  if (slug === null) redirect('/admin/courses');
+  return { ok: true, message: c.published ? 'Saved. The website now shows this.' : 'Saved. This course is hidden.' };
+}
+
+export async function deleteCourse(slug: string) {
+  await requireAdmin();
+  // A course with registrations can only be hidden, so their records stay complete.
   await query(
-    `UPDATE courses SET
-       fee_inr = $2, format = $3, requirement = $4, days = $5, days_note = $6, start_time = $7, end_time = $8,
-       start_date = $9, ends = $10, summary = $11, outcome = $12, teacher_name = $13, teacher_name_ja = $14,
-       teacher_note = $15, registration_open = $16, updated_at = now()
-     WHERE level = $1`,
-    [
-      level, c.fee_inr, c.format, c.requirement, c.days, c.days_note, c.start_time, c.end_time,
-      c.start_date, c.ends, c.summary, c.outcome, c.teacher_name, c.teacher_name_ja,
-      c.teacher_note, c.registration_open,
-    ],
+    `DELETE FROM courses WHERE slug = $1
+     AND NOT EXISTS (SELECT 1 FROM registrations WHERE registrations.level = courses.level)`,
+    [slug],
   );
   refreshSite();
-  return { ok: true, message: 'Saved. The website now shows this.' };
+  redirect('/admin/courses');
 }
 
 export async function saveVoice(id: number | null, _: FormState, form: FormData): Promise<FormState> {
   await requireAdmin();
-  const parsed = parseVoice(form);
+  const names = (await getAllCourses()).map((c) => c.level);
+  if (id !== null) {
+    // Keep the course a voice already has, even if that course was deleted.
+    const [current] = await query<{ level: string | null }>('SELECT level FROM voices WHERE id = $1', [id]);
+    if (current?.level) names.push(current.level);
+  }
+  const parsed = parseVoice(form, names);
   if (!parsed.ok) return invalid(parsed.errors);
   const { name, level, batch, quote, featured, published } = parsed.data;
   const values = [name, level, batch, quote, featured, published];

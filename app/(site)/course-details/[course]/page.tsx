@@ -4,24 +4,27 @@ import { notFound } from 'next/navigation';
 import { FreeClassesBanner } from '@/components/free-classes-banner';
 import { VoiceCard } from '@/components/voice-card';
 import { getCourses, getPublishedVoices } from '@/lib/content';
-import { BOOKS, LEVELS, coursePath, formatDate, formatFee, isLevel, registerPath, timeIST, timeJST } from '@/lib/courses';
+import { coursePath, formatDate, formatFee, isJlpt, parseBooks, registerPath, timeIST, timeJST } from '@/lib/courses';
 import { WHATSAPP_URL } from '@/lib/site';
 
 export const revalidate = 3600;
-export const dynamicParams = false;
 
-type Props = { params: Promise<{ level: string }> };
+type Props = { params: Promise<{ course: string }> };
 
-export const generateStaticParams = () => LEVELS.map((level) => ({ level: level.toLowerCase() }));
+export const generateStaticParams = async () => (await getCourses()).map(({ slug }) => ({ course: slug }));
 
-async function levelFrom(params: Props['params']) {
-  const level = (await params).level.toUpperCase();
-  return isLevel(level) ? level : notFound();
+async function find(params: Props['params']) {
+  const { course: slug } = await params;
+  const courses = await getCourses();
+  const at = courses.findIndex((course) => course.slug === slug);
+  const course = courses[at] ?? notFound();
+  return { courses, course, previous: courses[at - 1], next: courses[at + 1] };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const level = await levelFrom(params);
-  return { title: `JLPT ${level} course`, description: `Fee, days, times and books for the NMirai JLPT ${level} course.` };
+  const { level } = (await find(params)).course;
+  const name = isJlpt(level) ? `JLPT ${level}` : level;
+  return { title: `${name} course`, description: `Fee, days, times and books for the NMirai ${name} course.` };
 }
 
 const Arrow = ({ back = false }) => (
@@ -33,12 +36,9 @@ const Arrow = ({ back = false }) => (
 const BOOK_COLORS = ['#c8102e', '#0f1e45', '#3f5ba3'];
 
 export default async function CoursePage({ params }: Props) {
-  const level = await levelFrom(params);
-  const [courses, voices] = await Promise.all([getCourses(), getPublishedVoices()]);
-  const course = courses.find((c) => c.level === level) ?? notFound();
-  const at = LEVELS.indexOf(level);
-  const previous = LEVELS[at - 1];
-  const next = LEVELS[at + 1];
+  const [{ courses, course, previous, next }, voices] = await Promise.all([find(params), getPublishedVoices()]);
+  const { level } = course;
+  const books = parseBooks(course.books);
   const levelVoices = voices.filter((v) => v.level === level);
   const voice = levelVoices.findLast((v) => !v.featured) ?? levelVoices[0];
 
@@ -48,16 +48,20 @@ export default async function CoursePage({ params }: Props) {
         <div className="wrap">
           <div className="sign">
             <div className="sign-face">
-              <h1><span>JLPT</span> <span>{level}</span></h1>
+              {isJlpt(level) ? (
+                <h1><span>JLPT</span> <span>{level}</span></h1>
+              ) : (
+                <h1 className="named">{level}</h1>
+              )}
               <p>{course.format}</p>
             </div>
-            <nav aria-label="Levels">
+            <nav aria-label="Courses">
               {previous ? (
-                <Link href={coursePath(previous)}><Arrow back />{previous}</Link>
+                <Link href={coursePath(previous)}><Arrow back />{previous.level}</Link>
               ) : (
                 <span>Start here</span>
               )}
-              {next ? <Link href={coursePath(next)}>{next}<Arrow /></Link> : <span>未来 Future<Arrow /></span>}
+              {next ? <Link href={coursePath(next)}>{next.level}<Arrow /></Link> : <span>未来 Future<Arrow /></span>}
             </nav>
           </div>
         </div>
@@ -69,24 +73,26 @@ export default async function CoursePage({ params }: Props) {
             <h2>What you will be able to do</h2>
             <p className="outcome">{course.outcome}</p>
           </div>
-          <div className="stack-16">
-            <h2>Books we follow</h2>
-            <ul className="books">
-              {BOOKS[level].map((book, i) => (
-                <li key={book.title}>
-                  <svg width="36" height="46" viewBox="0 0 36 46" aria-hidden="true">
-                    <rect width="36" height="46" rx="3" fill={BOOK_COLORS[i % BOOK_COLORS.length]} />
-                    <rect x="5" width="2" height="46" fill="#ffffff" opacity=".5" />
-                    <rect x="12" y="10" width="18" height="12" fill="#ffffff" />
-                  </svg>
-                  <div>
-                    <div lang="ja">{book.title}</div>
-                    {book.english && <div className="muted">{book.english}</div>}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {books.length > 0 && (
+            <div className="stack-16">
+              <h2>Books we follow</h2>
+              <ul className="books">
+                {books.map((book, i) => (
+                  <li key={book.title}>
+                    <svg width="36" height="46" viewBox="0 0 36 46" aria-hidden="true">
+                      <rect width="36" height="46" rx="3" fill={BOOK_COLORS[i % BOOK_COLORS.length]} />
+                      <rect x="5" width="2" height="46" fill="#ffffff" opacity=".5" />
+                      <rect x="12" y="10" width="18" height="12" fill="#ffffff" />
+                    </svg>
+                    <div>
+                      <div lang="ja">{book.title}</div>
+                      {book.english && <div className="muted">{book.english}</div>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {course.teacher_name && (
             <div className="teacher">
               <h2>Your teacher</h2>
@@ -114,7 +120,7 @@ export default async function CoursePage({ params }: Props) {
           </dl>
           {course.registration_open ? (
             <div className="facts-action">
-              <Link className="button" href={registerPath(level)}>Register for {level}</Link>
+              <Link className="button" href={registerPath(course)}>Register for {level}</Link>
               <p>First two classes free</p>
             </div>
           ) : (

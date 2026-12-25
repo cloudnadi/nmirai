@@ -2,22 +2,22 @@ import 'server-only';
 import { cache } from 'react';
 import courseDefaults from '@/content/courses.json';
 import voiceDefaults from '@/content/voices.json';
-import { LEVELS, type Course, type Voice } from './courses.ts';
+import { type Course, type Voice } from './courses.ts';
 import { hasDatabase, query } from './db.ts';
 
-const byLevel = (a: Course, b: Course) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level);
-
 // Without a database (a first deploy, or a preview) the site shows its starting content.
-export const getCourses = cache(async (): Promise<Course[]> => {
-  if (!hasDatabase()) return courseDefaults as Course[];
-  const rows = await query<Course>(
-    `SELECT level, fee_inr, format, requirement, days, days_note, start_time, end_time,
-            start_date::text AS start_date, ends, summary, outcome,
+export const getAllCourses = cache(async (): Promise<Course[]> => {
+  if (!hasDatabase()) return courseDefaults;
+  return query<Course>(
+    `SELECT level, slug, position, published, fee_inr, format, requirement, days, days_note, start_time, end_time,
+            start_date::text AS start_date, ends, summary, outcome, guide, books,
             teacher_name, teacher_name_ja, teacher_note, registration_open
-     FROM courses`,
+     FROM courses ORDER BY position, level`,
   );
-  return rows.sort(byLevel);
 });
+
+/** The courses visitors can see. */
+export const getCourses = async () => (await getAllCourses()).filter((course) => course.published);
 
 export const getPublishedVoices = cache(async (): Promise<Voice[]> => {
   if (!hasDatabase()) {

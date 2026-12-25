@@ -1,5 +1,4 @@
 import 'server-only';
-import { isLevel, type Level } from './courses.ts';
 import { query } from './db.ts';
 import { isStatus, type Status } from './validation.ts';
 
@@ -9,7 +8,7 @@ export type Registration = {
   phone: string;
   email: string;
   age: number;
-  level: Level;
+  level: string;
   goal: string;
   source: string;
   message: string;
@@ -25,7 +24,7 @@ export const PAGE_SIZE = 50;
 function where({ q, level, status }: Filters) {
   const values: unknown[] = [];
   const parts: string[] = [];
-  if (isLevel(level)) parts.push(`level = $${values.push(level)}`);
+  if (level) parts.push(`level = $${values.push(level)}`);
   if (isStatus(status)) parts.push(`status = $${values.push(status)}`);
   const search = q?.trim();
   if (search) {

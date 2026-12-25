@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: 'NMirai | Online Japanese classes and JLPT preparation', template: '%s | NMirai' },
   description:
-    'Learn Japanese online with confidence and prepare for the JLPT. N5, N4, N3 and N2 courses, with your first two classes free.',
+    'Learn Japanese online with confidence and prepare for the JLPT. Your first two classes are free.',
   openGraph: { siteName: 'NMirai', type: 'website' },
 };
 
